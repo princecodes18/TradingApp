@@ -163,6 +163,6 @@ The tests use temporary storage and simulated broker responses. The build comman
 
 ## Scope
 
-This is the OPPO A57 distribution of **Trade with Discipline**, packaged for TheQuantT. The code is reconstructed from the original installer and verified guard and scanner v4 updates. The repository adds a credential-free research demo, packaging tools, tests and documentation. Personal account state, broker credentials, historical price dumps, laptop pairing keys and private journals are excluded.
+This is the distribution of **Trade with Discipline**, a personal project by **Prince Kapoor** packaged for TradinApp. The code is reconstructed from the original installer and verified guard and scanner v4 updates. The repository adds a credential-free research demo, packaging tools, tests and documentation. Personal account state, broker credentials, historical price dumps, laptop pairing keys and private journals are excluded.
 
 The interface screenshots are captures from 30 December 2026. Values and connection messages reflect that moment. The project is for research and review. The historical observations do not establish a profitable strategy.
