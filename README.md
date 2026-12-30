@@ -1,4 +1,4 @@
-# TheQuantT | Trade with Discipline
+# TradingApp | A web trading terminal designed to manage risk and identify live signals in the indian market.
 
 A Python research dashboard for Indian equity markets that runs on an spared phone(OPPO A57 for now). The server lives on the phone. A browser displays market breadth, annotated charts, two rules-based scanners and a journal.
 
