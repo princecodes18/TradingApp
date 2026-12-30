@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}ML signals · Trading lab{% endblock %}
+{% block heading %}NIFTY · ML signals{% endblock %}
+{% block subheading %}Monthly futures and long options · One position and one lot per account · Simulation only{% endblock %}
+{% macro field(name, label, value, step=1) %}
+<label class="field">{{ label }}<input name="{{ name }}" type="number" value="{{ value }}" step="{{ step }}" min="0" required></label>
+{% endmacro %}
+{% block content %}
+<div id="lab" data-csrf="{{ csrf_token() }}">
+  <section class="card lab-stack">
+    <div class="lab-row"><a class="btn btn-inline btn-ghost" href="{{ url_for('lab.page') }}">← Trading lab</a>
+      <span class="badge badge-off">Gradient boosting · Net ₹ per lot</span>
+    </div>
+    <form id="ml-settings" class="lab-stack">
+      <div class="lab-fields">
+        <label class="field">First training month<input type="month" name="first" value="{{ start }}" required></label>
+        {{ field("futures_capital","Futures capital ₹",500000) }}
+        {{ field("options_capital","Each options account ₹",500000) }}
+        {{ field("risk","Risk per trade ₹",5000) }}
+        {{ field("daily","Daily loss limit ₹",10000) }}
+        {{ field("offset","Listed strikes from ATM",1) }}
+        {{ field("trend","Direction · minutes",15) }}
+        {{ field("setup","Setup · minutes",5) }}
+        {{ field("futures_stop","Futures stop %",0.2,0.001) }}
+        {{ field("options_stop","Premium stop %",20,0.001) }}
+        {{ field("futures_slip","Futures slip · pts / side",0.5,0.01) }}
+        {{ field("options_slip","Option slip · pts / side",1,0.01) }}
+        {{ field("cutoff","Minutes after 09:15",360) }}
+      </div>
+      <p class="hint">One-minute closes trigger breakouts. The default cutoff is 15:15 IST. Estimates include round-trip charges and slippage. Stops cannot guarantee a maximum loss during gaps or poor liquidity.</p>
+      <dl class="kv risk-status" id="windows"></dl>
+      <p class="hint" id="coverage" role="status"></p>
+      <div class="lab-row">
+        <button class="btn btn-primary btn-inline" type="submit" id="walk">Run walk-forward</button>
+        <button class="btn btn-inline btn-ghost" type="button" id="release">Evaluate final 3 months</button>
+        <button class="btn btn-inline btn-ghost" type="button" id="saved">Load saved run</button>
+      </div>
+    </form>
+    <div id="options-study" hidden>
+      <h3>Saved Dhan options study</h3>
+      <p class="hint">Historical calls and puts only. The study uses fixed strikes without futures basis or futures open interest. Opening a report restores its settings above. A released period has already been evaluated.</p>
+      <div class="lab-row">
+        <button class="btn btn-inline btn-ghost" type="button" id="options-walk">View walk-forward</button>
+        <button class="btn btn-inline btn-ghost" type="button" id="options-final">View final evaluation</button>
+      </div>
+    </div>
+    <details class="small muted">
+      <summary>Data requirements and scoring rules</summary>
+      <p>Place monthly YYYY-MM.csv files in data/ml/NIFTY. See docs/ml-signals.md for the contract schema. Coverage checks count files only. Reserve the last three months until settings are fixed.</p>
+      <p>Separate models estimate net rupees for monthly futures and six long option candidates. ML accepts positive forecasts only. The momentum benchmark follows the same direction and buys the matching ATM option. Category accounts are independent. The no-trade benchmark stays in cash.</p>
+    </details>
+    <div id="lab-error" class="alert alert-error" role="alert" hidden></div>
+  </section>
+  <section class="card lab-stack" id="report" hidden>
+    <div class="card-head"><h2 id="phase"></h2><a class="btn btn-inline" id="download">Full JSON report</a></div>
+    <div class="lab-row">
+      <label class="field">Account<select id="account">{% for a in accounts %}<option>{{ a }}</option>{% endfor %}</select></label>
+      <label class="field">Strategy<select id="method">{% for m in methods %}<option>{{ m }}</option>{% endfor %}</select></label>
+      <label class="field">Slippage<select id="multiple"><option value="1">Base</option><option value="2">Doubled</option></select></label>
+      <label class="field">Breakdown<select id="group"><option>Monthly</option><option>Weekly</option><option>Expiry</option></select></label>
+    </div>
+    <p class="hint" id="sample"></p>
+    <details class="small muted"><summary>Training windows and data quality</summary>
+      <p id="skips"></p>
+      <div class="table-wrap"><table><thead><tr><th>Evaluation</th><th>Trained through</th><th>Futures examples</th><th>Options examples</th><th>Sessions</th></tr></thead><tbody id="folds"></tbody></table></div>
+    </details>
+    <div class="table-wrap"><table><thead><tr><th>Period</th><th>Days</th><th>Trades</th><th>Gross ₹</th><th>Costs ₹</th><th>Net ₹</th><th>Max DD ₹</th><th>Sharpe</th><th>Win %</th><th>Profit factor</th><th>Mean ₹</th></tr></thead><tbody id="periods"></tbody></table></div>
+    <h3>Account comparison</h3>
+    <div class="table-wrap"><table><thead><tr><th>Account</th><th>Trades</th><th>Net ₹</th><th>Max DD ₹</th><th>Costs ₹</th></tr></thead><tbody id="comparison"></tbody></table></div>
+    <h3>Benchmarks for this account</h3>
+    <div class="table-wrap"><table><thead><tr><th>Method</th><th>Trades</th><th>Net ₹</th><th>Max DD ₹</th><th>Sharpe</th><th>Costs ₹</th></tr></thead><tbody id="benchmarks"></tbody></table></div>
+    <h3>Simulated executions</h3>
+    <div class="table-wrap"><table><thead><tr><th>Day</th><th>Contract</th><th>Expiry</th><th>Strike</th><th>Side</th><th>Qty</th><th>Predicted ₹</th><th>Entry</th><th>Exit</th><th>Reason</th><th>Net ₹</th></tr></thead><tbody id="ledger"></tbody></table></div>
+  </section>
+</div>
+<script defer src="{{ url_for('static',filename='ml.js') }}"></script>
+{% endblock %}

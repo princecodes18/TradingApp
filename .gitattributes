@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.sh text eol=lf
+deploy/termux/a57 text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+app/static/vendor/* linguist-vendored

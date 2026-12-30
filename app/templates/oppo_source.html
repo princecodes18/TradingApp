@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ICT chart data · OPPO A57</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{color-scheme:dark}body{background:#101c28;color:#eaf1fa;font:16px/1.55 system-ui,sans-serif;margin:0}
+main{max-width:750px;margin:auto;padding:24px 16px 60px} h1{font-size:1.8rem;margin:20px 0 4px}
+h2{font-size:1.2rem;margin:0 0 12px} a{color:#aaeeec}nav{display:flex;gap:20px;flex-wrap:wrap}
+section{background:#192938;border:1px solid #304659;border-radius:14px;padding:21px;margin-top:18px}
+p,li{color:#c2d4e5}li+li{margin-top:9px} button,.primary{font:inherit;font-weight:600;font-size:.93rem;
+color:white;text-decoration:none;background:#633f90;padding:11px 16px;border:none;cursor:pointer;
+display:inline-block;border-radius:8px;margin:6px 6px 6px 0}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #60ebcf}
+input,textarea{display:block;width:100%;box-sizing:border-box;background:#0f1e2c;border:1px solid #587086;color:white;border-radius:8px;padding:12px;font-size:16px;margin:9px 0}
+textarea{font:13px/1.35 monospace}summary{cursor:pointer;color:#aaeeec}strong{color:#90e6cc}aside{color:#ffb9a0}
+</style></head><body><main>
+<nav><a href="/chart">← ICT chart</a><a href="/">Dashboard</a><a href="/scanner">Scanner</a></nav>
+<h1>ICT chart data</h1>
+<p>Selected for this OPPO · <strong>{{ {'saved':'Saved candles only','dhan':'Dhan Data API','upstox':'Upstox Analytics'}[provider] }}</strong></p>
+{% if error %}<aside role="alert">{{ error }}</aside>{% endif %}
+<section><h2>Live chart with your Dhan account</h2>
+<p>This opens TradingView separately. Its live prices stay there. The OPPO risk monitor uses Dhan positions independently.</p>
+<ol><li>Sign in to TradingView. Open the trading panel, choose <b>Dhan</b> and authorize the connection with your Dhan app. The broker panel can place real trades. Use only the chart.</li>
+<li>Select your symbol and verify its data status. Open <b>Pine Editor</b> and create a new indicator.</li>
+<li>Copy the existing ICT indicator below, replace the editor contents, save privately and choose <b>Add to chart</b>. The Pine indicator covers a subset of the app's analysis. Check any editor warnings.</li></ol>
+{% if pine %}<button id="copy" type="button">Copy ICT indicator</button>{% endif %}
+<a class="primary" href="https://in.tradingview.com/chart/" target="_blank" rel="noreferrer noopener">Open TradingView ↗</a>
+{% if pine %}<span role="status" id="result"></span>
+<details id="show"><summary>View or copy Pine code manually</summary><textarea id="source" aria-label="ICT Pine indicator" readonly rows="9">{{pine}}</textarea></details>
+<script>document.getElementById("copy").onclick=async()=>{
+const code=document.getElementById("source"),result=document.getElementById("result");
+try{await navigator.clipboard.writeText(code.value);result.textContent="Indicator copied.";}
+catch(e){document.getElementById("show").open=true;code.select();result.textContent="Press Ctrl+C to copy.";}};</script>{% endif %}
+</section>
+<section><h2>Saved candles on this phone</h2><p>Select NIFTY or BANKNIFTY and choose Latest to see the newest session available in local storage. Check the date. Older charts are labelled Historical. No broker sign-in is needed for these files.</p>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<input type="hidden" name="mode" value="saved"><button>Use saved candles{% if provider=='upstox' %} and forget token{% endif %}</button>
+<a href="/chart?symbol=NIFTY">Open NIFTY</a></form></section>
+<section><h2>Optional live data inside the OPPO app</h2>
+<p>Requires a separate Upstox account. Use its free read-only <a target="_blank" rel="noreferrer noopener" href="https://upstox.com/developer/api-documentation/analytics-token/">Analytics Token</a> for personal use. Current-minute snapshots refresh roughly every 5 seconds while open. Overlays refresh about every 15 seconds. The phone loads up to 65 sessions. Availability varies by instrument.</p>
+<details {% if error %}open{% endif %}><summary>Connect Upstox for chart data</summary>
+<p>Use only your private laptop tunnel. The key stays in the app's private storage, in plain text. To disconnect, select saved candles above. Revoke the key at Upstox if needed.</p>
+<form method="post" autocomplete="off"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="upstox">
+<label>Upstox Analytics Token<input required name="token" type="password" autocomplete="new-password" maxlength="8192"></label>
+<button>Verify and save on OPPO</button></form></details></section>
+<section><h2>Dhan Data API</h2><p>Choose this only if your Dhan data subscription is active again. This setting makes no purchase. A failed feed may show saved history.</p>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="mode" value="dhan">
+<button>Use Dhan Data API{% if provider=='upstox' %} and forget token{% endif %}</button></form></section>
+</main></body></html>

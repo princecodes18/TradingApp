@@ -1,0 +1,13 @@
+# Use a clean Python 3.12 environment. The phone installer manages ARM packages separately.
+Flask>=3.1,<4
+python-dotenv>=1,<2
+pyotp>=2.9,<3
+requests>=2.32,<3
+websockets>=13,<17
+waitress>=3.0.2,<4
+threadpoolctl>=3.5,<4
+dhanhq==2.3.0
+numpy>=1.26.3,<3
+pandas>=2.2,<4
+scikit-learn>=1.5,<2
+tzdata>=2024.1

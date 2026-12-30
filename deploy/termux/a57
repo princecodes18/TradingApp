@@ -1,0 +1,90 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# A57-ALGO-HELPER
+set -Eeuo pipefail
+umask 077
+base="$HOME/.a57algo"
+root="$base/ubuntu"
+mode=${1:-help}
+test -f "$base/root-ready" || { echo "Run the setup script first."; exit 1; }
+case "$mode" in
+ wifi)
+    test -f "$base/laptop.pub" || { echo "No laptop public key was paired. Use Build.cmd first."; exit 1; }
+    if ! command -v sshd >/dev/null; then
+        apt-get -o Acquire::Retries=2 update
+        apt-get install -y openssh
+    fi
+    if ! test -f "$base/host"; then
+        ssh-keygen -q -t ed25519 -f "$base/host" -N '' -C a57
+    fi
+    cat > "$base/ssh.conf" <<EOF
+Port 8023
+AddressFamily inet
+HostKey $base/host
+PidFile $base/ssh.pid
+AuthorizedKeysFile $base/laptop.pub
+PasswordAuthentication no
+ChallengeResponseAuthentication no
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+AllowTcpForwarding local
+AllowStreamLocalForwarding no
+PermitOpen 127.0.0.1:5050
+GatewayPorts no
+AllowAgentForwarding no
+X11Forwarding no
+PermitTunnel no
+PermitTTY no
+MaxSessions 0
+EOF
+    sshd -t -f "$base/ssh.conf"
+    echo "Compare the SHA256 fingerprint below with Windows before accepting:"
+    ssh-keygen -lf "$base/host.pub"
+    echo "Check the Wi-Fi IP in Android Settings. Open Connect.cmd on your laptop."
+    echo "Leave this tab open. Ctrl+C closes the Wi-Fi tunnel service."
+    exec "$PREFIX/bin/sshd" -D -e -f "$base/ssh.conf"
+    ;;
+ boot-on)
+    test -f "$base/installed" || { echo "Finish setup first."; exit 1; }
+    mkdir -p "$HOME/.termux/boot"
+    boot="$HOME/.termux/boot/a57-start"
+    test ! -e "$boot" || { echo "$boot already exists"; exit 1; }
+    printf '%s\n' '#!/data/data/com.termux/files/usr/bin/bash' '# A57-AUTOSTART' 'sleep 12' 'exec bash "$HOME/a57" start > "$HOME/.a57algo/boot.log" 2>&1' > "$boot"
+    chmod 700 "$boot"
+    echo "App-only startup enabled. Requires Termux:Boot, installed and opened once."
+    exit 0 ;;
+ boot-off)
+    boot="$HOME/.termux/boot/a57-start"
+    if test -f "$boot" && grep -q '^# A57-AUTOSTART$' "$boot"; then unlink "$boot"; fi
+    echo "App startup disabled."
+    exit 0 ;;
+ start|password|rotate|test|install|remote) ;;
+ *) echo "Usage: bash ~/a57 start | password | rotate | test | wifi | remote | boot-on | boot-off"; exit 1 ;;
+esac
+if test "$mode" = start && command -v termux-wake-lock >/dev/null; then
+    termux-wake-lock || echo "Wake lock unavailable. Android may pause Termux."
+    trap 'termux-wake-unlock >/dev/null 2>&1 || true' EXIT
+fi
+dns=$(getprop net.dns1 || true)
+if [[ "$dns" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf 'nameserver %s\n' "$dns" > "$base/dns"
+else
+    echo "No Android IPv4 DNS found. Ubuntu will try Cloudflare and Google DNS."
+    printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' > "$base/dns"
+fi
+unset LD_PRELOAD
+export PROOT_NO_SECCOMP=1
+links=()
+if proot --help 2>&1 | grep 'link2symlink' >/dev/null; then links+=(--link2symlink); fi
+runlinux(){
+    proot "${links[@]}" -0 -r "$root" -b /dev -b /proc -b /sys \
+        -b "$base/shm:/dev/shm" -b "$base/dns:/etc/resolv.conf" \
+        -w /opt/algo /usr/bin/env -i HOME=/root USER=root LOGNAME=root \
+        LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+        TZ=Asia/Kolkata TMPDIR=/tmp TERM=xterm-256color PYTHONDONTWRITEBYTECODE=1 \
+        OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
+        "$@"
+}
+case "$mode" in
+    install|remote) runlinux /bin/bash install-linux.sh "$mode" ;;
+    *) runlinux /opt/venv/bin/python -u phone.py "$mode" ;;
+esac

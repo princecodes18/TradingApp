@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}ICT Scanner · Trade with Discipline{% endblock %}
+{% block page_header %}{% endblock %}
+{% block head %}
+<meta name="scanner-csrf" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="/static/scanner.css">
+<script defer src="/static/scanner.js"></script>
+{% endblock %}
+{% block content %}
+<div id="sc">
+  <header class="sc-head">
+    <div><div class="eyebrow">NSE &amp; BSE INDICES <span> / </span> {{ version }}</div>
+      <h1>ICT setup scanner</h1></div>
+    <div class="sc-actions"><span id="sc-asof" role="status">Connecting to OPPO…</span>
+      <a href="/chart/source" class="plain">Chart data ↗</a></div>
+  </header>
+  <p id="sc-error" role="alert" hidden></p>
+  <div class="watch" id="sc-watch"></div>
+  <nav class="sc-tabs" aria-label="Scanner views">
+    <button data-view="today" aria-pressed="true">Today</button><button data-view="history">History</button>
+    <button data-view="review">Blind replay</button><button data-view="journal">Review journal</button>
+  </nav>
+  <section id="sc-list">
+    <div class="sc-modelbar">
+      <label>Model
+        <select id="sc-model">
+          <option value="context">Context</option><option value="ep3">Episode 3</option><option value="">Both models</option>
+        </select>
+      </label>
+      <span class="quiet" id="sc-compare"></span>
+      <details id="sc-prep">
+        <summary>Pre-session plan</summary>
+        <form id="sc-plan">
+          <p>Optional Context input. Each index locks at 09:15 IST. Both models keep scanning independently.</p>
+          <div class="sc-inputs">
+            <label>Session<input type="date" required id="sc-date"></label>
+            <label>Index<select id="sc-index">{% for s in symbols %}<option>{{s}}</option>{% endfor %}</select></label>
+          </div>
+          <fieldset id="sc-planned" disabled>
+            <div class="sc-inputs">
+              <label>Daily bias<select id="sc-bias"><option value="auto">Automatic</option><option value="bull">Bullish</option><option value="bear">Bearish</option><option value="skip">Stand aside</option></select></label>
+              <label>Draw on liquidity<input id="sc-draw" type="number" min="0.01" max="999999.99" step="0.01" placeholder="Automatic"></label>
+            </div>
+            <label>Extra events in IST, separated by commas<input type="text" id="sc-times" placeholder="10:00, 14:30" maxlength="120"></label>
+            <label><input type="checkbox" id="sc-reviewed"> I reviewed the event calendar for this session</label>
+            <label>Higher-timeframe reasoning<textarea id="sc-note" rows="2" maxlength="220" placeholder="What should price reach, and what would change your view?"></textarea></label>
+            <button class="primary">Save plan</button>
+          </fieldset>
+          <p role="status" id="sc-result"></p>
+        </form>
+      </details>
+    </div>
+    <div id="sc-context"></div>
+    <div class="filters">
+      <select id="sc-day" aria-label="Session" hidden></select>
+      <select id="sc-symbol" aria-label="Instrument"><option value="">All indices</option>{% for s in symbols %}<option>{{s}}</option>{% endfor %}</select>
+      <select id="sc-stage" aria-label="Stage"><option value="">All stages</option><option value="matches">All confirmations</option>
+        <option>Watching</option><option>Shift</option><option>Confirmed</option><option>Retest</option><option>Ended</option></select>
+      <select id="sc-side" aria-label="Direction"><option value="">Both sides</option><option value="bull">Bullish</option><option value="bear">Bearish</option></select>
+      <span id="sc-count"></span>
+    </div>
+    <div class="sc-grid">
+      <article class="sc-pane">
+        <div class="sc-bar"><h2>Setup activity</h2><span id="sc-total"></span></div>
+        <div id="sc-rows"></div>
+      </article>
+      <article class="sc-pane" id="sc-focus"></article>
+    </div>
+  </section>
+  <section id="sc-review" hidden>
+    <div class="sc-bar"><div><h2>Blind replay</h2><p>Use only the candles available at the cutoff. Review before revealing the outcome.</p></div>
+      <select id="sc-sample" aria-label="Practice case">{% for n in samples %}<option value="sample{{n}}">Practice {{n}}</option>{% endfor %}</select>
+    </div>
+    <div class="sc-grid reverse">
+      <article class="sc-pane pad" id="sc-study"></article>
+      <article class="sc-pane pad">
+        <form id="sc-form">
+          <h2>Your assessment</h2><p>Mark the evidence behind your conclusion.</p>
+          {% for label in evidence %}
+          <label class="sc-mark">{{label}}<select name="{{label}}" required><option value="">Choose…</option>
+            <option>Visible</option><option>Inferred</option><option>Missing</option></select></label>
+          {% endfor %}
+          <div class="sc-choice">{% for choice in options %}<label><input required type="radio" name="verdict" value="{{choice}}"> {{choice}}</label>{% endfor %}</div>
+          <textarea maxlength="800" required name="reason" rows="3" placeholder="What supports your decision?" aria-label="Your reasoning"></textarea>
+          <button class="primary">Save and compare</button>
+        </form>
+        <div id="sc-answer" hidden></div>
+      </article>
+    </div>
+  </section>
+  <section id="sc-journal" hidden></section>
+  <details id="sc-diagnostics"><summary>Session diagnostics</summary><div id="sc-timing"></div></details>
+  <footer>All times IST · Five-minute closes · Read-only scanner · A price touch does not verify an execution.</footer>
+</div>
+{% endblock %}

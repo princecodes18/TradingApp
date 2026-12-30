@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Trading lab · Algo Trading{% endblock %}
+{% block heading %}Trading lab{% endblock %}
+{% block subheading %}Index research and execution · All times IST{% endblock %}
+{% block content %}
+<div id="lab" data-csrf="{{ csrf_token() }}" data-dates='{{ dates|tojson }}' data-enabled="{{ 1 if live else 0 }}">
+  <section class="card">
+    <div class="card-head">
+      <nav class="lab-row" aria-label="Trading tools">
+        <button type="button" class="btn btn-inline btn-primary" data-tab="backtest" aria-pressed="true">Backtest</button>
+        <button type="button" class="btn btn-inline" data-tab="paper" aria-pressed="false">Paper trading</button>
+        <a class="btn btn-inline btn-ghost" href="{{ url_for('ml.page') }}">ML signals</a>
+        <a class="btn btn-inline btn-ghost" href="{{ url_for('ict_options.page') }}">ICT options</a>
+        <a class="btn btn-inline btn-ghost" href="{{ url_for('nd.page') }}">NiftyDesk</a>
+        <a class="btn btn-inline btn-ghost" href="{{ url_for('rj.page') }}">Research journal</a>
+      </nav>
+      <span id="lab-mode" class="badge badge-off">Simulation only</span>
+    </div>
+    <form id="sim" class="lab-stack">
+      <div class="lab-fields">
+        <label class="field">Instrument<select name="symbol">{% for sym in dates %}<option>{{ sym }}</option>{% endfor %}</select></label>
+        <label class="field">Strategy<select name="strategy">{% for key,label in strategies.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+        <label class="field">Starting capital ₹<input name="capital" type="number" min="1" value="100000" required></label>
+        <label class="field" data-for="backtest" data-spot>Data source<select name="source"><option value="cache">Local cache</option><option value="dhan">Dhan · 90 days max</option></select></label>
+        <label class="field" data-for="backtest">From<input type="date" name="start" required></label>
+        <label class="field" data-for="backtest">Through<input type="date" name="end" required></label>
+        <label class="field" data-for="paper">Paper feed<select name="mode"><option value="replay">Local replay</option><option value="forward">Dhan · today</option></select></label>
+        <label class="field" data-for="paper" id="replay-date">Replay date<input type="date" name="day" required></label>
+        <label class="field" data-spot>Index units<input name="qty" type="number" min="1" value="1" required></label>
+        <label class="field" data-spot>Stop distance · pts<input name="stop" type="number" step="0.01" min="0.01" value="30" required></label>
+        <label class="field" data-spot>Target / risk<input name="reward" type="number" step="0.1" min="0.1" value="2" required></label>
+        <label class="field" data-spot>Round trip fee ₹<input name="fee" type="number" min="0" step="0.01" value="2" required></label>
+        <label class="field" data-spot>Slippage / side · pts<input name="slip" type="number" min="0" step="0.01" value="0.5" required></label>
+      </div>
+      <div class="lab-row">
+        <button class="btn btn-primary btn-inline" id="run" type="submit">Run backtest</button>
+        <span class="hint" id="lab-note"></span>
+      </div>
+      <details class="small muted"><summary>Execution assumptions</summary>
+        <p data-spot>Spot index proxy, one unit earns ₹1 per point. Capital is the starting balance, with no margin model. Long and short signals use the first 15 minutes or session EMAs. Enter at the next minute open between 09:30 and 11:00, up to three trades. Stops take priority, with targets active from the following bar. Exit by 15:15. The fee applies once per trade. These are research examples.</p>
+        <p id="future-note" hidden>Version A replays the local futures archive with its own two-lot sizing and estimated costs, including an unverified fee component. Equity sets the risk budget. Results use R per trade and weighted exits. The strategy is unvalidated.</p>
+      </details>
+    </form>
+    <div id="real" class="lab-stack" hidden>
+      <h2>One-time breakout watch</h2>
+      {% if live %}
+      <p class="hint">NSE equity · Intraday buy · Dhan Super Order. A completed one-minute candle must cross above the trigger and close at or below the limit. The watch runs for up to 10 minutes while this page polls. Any submitted limit can remain pending after the watch ends.</p>
+      <form id="ticket" class="lab-stack">
+        <div class="lab-fields">
+          <label class="field">NSE equity<input name="symbol" required autocomplete="off" placeholder="Trading symbol"></label>
+          <label class="field">Shares<input name="qty" type="number" min="1" required></label>
+          {% for key,title in [('trigger','Break above'),('entry','Buy limit'),('stop','Stop loss'),('target','Target')] %}
+          <label class="field">{{ title }} ₹<input name="{{ key }}" type="number" step="0.01" min="0.01" required></label>
+          {% endfor %}
+        </div>
+        <div class="lab-row"><button type="submit" class="btn btn-inline btn-primary">Preview live order</button></div>
+      </form>
+      <div id="preview" class="lab-stack" hidden>
+        <div class="alert alert-warning" id="terms"></div>
+        <label class="field">Type ARM LIVE BUY to authorize this one real order<input id="confirm-live" autocomplete="off"></label>
+        <button id="arm" class="btn btn-danger btn-inline" type="button">Arm live buy</button>
+      </div>
+      <div class="lab-row"><button type="button" class="btn btn-inline btn-ghost" id="disarm">Stop local watch</button>
+        <span id="watch" role="status"></span></div>
+      <p class="hint">Stopping a watch cannot recall an order in flight. Check fills, protective legs, rejections and cancellations directly in Dhan.</p>
+      <div id="recent" class="small"></div>
+      {% else %}
+      <p>Live entry routing is disabled. No paper trade or backtest can submit a broker order.</p>
+      <p class="hint">The optional route supports a confirmed NSE equity buy with attached stop and target. See the README for prerequisites. Dashboard risk protections operate independently.</p>
+      {% endif %}
+    </div>
+    <div id="lab-error" class="alert alert-error" role="alert" hidden></div>
+  </section>
+  <section class="card lab-stack" id="work" hidden>
+    <div class="lab-row"><h2 id="summary-title"></h2><span id="session-state" class="muted small"></span></div>
+    <div id="controls" class="lab-stack" hidden>
+      <div class="lab-row">
+        <button type="button" class="btn btn-inline btn-primary" id="play">Play</button>
+        <button type="button" class="btn btn-inline" data-action="step">+1 min</button>
+        <button type="button" class="btn btn-inline" data-action="step" data-steps="15">+15 min</button>
+        <button type="button" class="btn btn-inline" data-action="long">Buy</button>
+        <button type="button" class="btn btn-inline" data-action="short">Sell short</button>
+        <button type="button" class="btn btn-inline" data-action="exit">Exit</button>
+        <button type="button" class="btn btn-inline" data-action="cancel">Cancel queued</button>
+      </div>
+      <p class="hint" id="position"></p>
+    </div>
+    <dl class="kv risk-status" id="metrics"></dl>
+    <div class="lab-row"><h3 id="curve-title">Equity by closed trade</h3><span class="hint" id="curve-end"></span></div>
+    <svg id="curve" role="img" aria-label="Cumulative closed trade results"></svg>
+    <div class="hint" id="outcomes"></div>
+    <div class="lab-row"><h3>Trade ledger</h3><button class="btn btn-inline btn-ghost" type="button" id="export">Export CSV</button></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Opened</th><th>Side</th><th>Entry</th><th>Stop</th><th>Target</th><th>Closed</th><th>Exit</th><th>Reason</th><th class="num">Net</th></tr></thead>
+      <tbody id="fills"></tbody>
+    </table></div>
+  </section>
+  <section class="card muted" id="empty" role="status">Choose your dates and run a backtest to see the equity curve and trade ledger.</section>
+</div>
+<script defer src="{{ url_for('static', filename='lab.js') }}"></script>
+{% endblock %}

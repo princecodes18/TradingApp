@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Research journal · Trading lab{% endblock %}
+{% block heading %}Research journal{% endblock %}
+{% block subheading %}Historical runs of the lab strategies · Every run is kept · Research only · No orders{% endblock %}
+{% macro field(name, label, value, step="any", min=0) %}
+<label class="field">{{ label }}<input name="{{ name }}" type="number" value="{{ value }}" step="{{ step }}" min="{{ min }}" required></label>
+{% endmacro %}
+{% block content %}
+<div id="lab" data-csrf="{{ csrf_token() }}">
+  <section class="card lab-stack">
+    <div class="lab-row">
+      <a class="btn btn-inline btn-ghost" href="{{ url_for('lab.page') }}">← Trading lab</a>
+      <a class="btn btn-inline btn-primary" href="{{ url_for('rj.page') }}">Research journal</a>
+      <span class="badge badge-off">Simulation only</span>
+    </div>
+    <p class="hint">Runs a strategy on the saved index minutes, splits the range in time (first 70% in-sample, last 30% out-of-sample) and keeps the result. Runs are never overwritten, so "variants tried" counts every attempt on that strategy and symbol. The range and EMA strategies are index-point simulations with your flat fee and slippage, not option premiums. ICT Version A reports R from the futures replay. Live data is not part of this page yet.</p>
+  </section>
+
+  <section class="card lab-stack">
+    <h2>Run on historical data</h2>
+    <form id="rj-run" class="lab-stack">
+      <div class="lab-fields">
+        <label class="field">Strategy<select name="strategy">{% for k, v in strategies.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+        <label class="field">Symbol<select name="symbol">{% for k in symbols %}<option>{{ k }}</option>{% endfor %}</select></label>
+        <label class="field">Trade as<select name="price"><option value="index">Index points</option><option value="option">ATM option, Dhan history</option></select></label>
+        <label class="field">From<input name="start" type="date" value="{{ start }}" required></label>
+        <label class="field">To<input name="end" type="date" value="{{ end }}" required></label>
+        {{ field("capital","Capital ₹",100000,1,1) }}
+        {{ field("qty","Quantity",65,1,1) }}
+        {{ field("stop","Stop (index points)",30,"any",0.01) }}
+        {{ field("reward","Reward : risk",2,"any",0.1) }}
+        {{ field("fee","Fee ₹ per trade",40,"any",0) }}
+        {{ field("slip","Slippage points per side",0.5,"any",0) }}
+      </div>
+      <p class="hint">Quantity, stop, reward, fee and slippage apply to the range and EMA strategies. ICT Version A uses its own rules and needs the futures archive. ATM option keeps each strategy's entry and exit times but buys the ATM call (long) or put (short) from the downloaded option history. Quantity is in units. The fee and slippage fields are ignored: one tick each way and the repo's option charges apply. Trades on days without downloaded data are skipped and counted.</p>
+      <div class="lab-row"><button class="btn btn-primary btn-inline" type="submit">Run and save</button></div>
+    </form>
+    <p class="risk-status" id="lab-error" role="alert" hidden></p>
+  </section>
+
+  <section class="card lab-stack">
+    <h2>Saved runs</h2>
+    <label class="field">Run<select id="rj-runs"></select></label>
+  </section>
+
+  <section class="card lab-stack" id="rj-report" hidden>
+    <h2 id="rj-title"></h2>
+    <p class="hint" id="rj-sample"></p>
+    <p class="hint" id="rj-option" hidden></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Part</th><th>Trades</th><th>Net</th><th>Gross</th><th>Win rate</th><th>Profit factor</th><th>Expectancy</th><th>Max drawdown</th></tr></thead>
+      <tbody id="rj-summary"></tbody>
+    </table></div>
+    <h3>Days without a trade</h3>
+    <div class="table-wrap"><table><thead><tr><th>Reason</th><th>Days</th></tr></thead><tbody id="rj-reasons"></tbody></table></div>
+    <h3>Trades</h3>
+    <div class="table-wrap"><table><thead><tr><th>Opened</th><th>Side</th><th>Entry</th><th>Exit</th><th>Reason</th><th>Result</th></tr></thead><tbody id="rj-trades"></tbody></table></div>
+  </section>
+
+  <section class="card lab-stack">
+    <h2>Option history from Dhan</h2>
+    <p class="hint">Expired weekly options (1-minute candles, ATM and one strike either side) come from Dhan's rolling-option history and need an active Data API plan. The download is read-only, resumable and skips files already saved. Run it in PowerShell from the repository root, one finished range at a time:</p>
+    <pre class="hint">.\.venv\Scripts\python.exe -m app.strategy.options_history NIFTY 2026-12-01 2026-12-21</pre>
+    {% if options %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Underlying</th><th>Files</th><th>First window</th><th>Last window</th><th>Size MB</th></tr></thead>
+      <tbody>{% for o in options %}<tr><td>{{ o.underlying }}</td><td>{{ o.files }}</td><td>{{ o.first }}</td><td>{{ o.last }}</td><td>{{ o.megabytes }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="hint">Nothing downloaded yet.</p>{% endif %}
+  </section>
+</div>
+<script src="{{ url_for('static', filename='rj.js') }}" defer></script>
+{% endblock %}

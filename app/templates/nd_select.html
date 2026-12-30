@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}NiftyDesk option selection · Trading lab{% endblock %}
+{% block heading %}NiftyDesk · Option selection{% endblock %}
+{% block subheading %}Contract and size rules from India_F-O- · Research only · No orders{% endblock %}
+{% macro field(name, label, value, step=1, min=0) %}
+<label class="field">{{ label }}<input name="{{ name }}" type="number" value="{{ value }}" step="{{ step }}" min="{{ min }}" required></label>
+{% endmacro %}
+{% block content %}
+<div id="lab" data-csrf="{{ csrf_token() }}">
+  <section class="card lab-stack">
+    <div class="lab-row">
+      <a class="btn btn-inline btn-ghost" href="{{ url_for('lab.page') }}">← Trading lab</a>
+      <a class="btn btn-inline btn-primary" href="{{ url_for('nd.page') }}">Option selection</a>
+      <span class="badge badge-off">Simulation only</span>
+    </div>
+    <p class="hint">NiftyDesk buys one call or put per signal: CE when the index trend is up, PE when it is down. These pages port its strike and size rules. Its model-ranking step already exists as <a href="{{ url_for('ml.page') }}">ML signals</a>. A real run of these rules on 246 evaluation sessions lost money, so nothing here is a recommendation.</p>
+  </section>
+
+  <section class="card lab-stack">
+    <h2>Which strike does each rule pick?</h2>
+    <form id="nd-select" class="lab-stack">
+      <div class="lab-fields">
+        <label class="field">Side<select name="kind"><option>CE</option><option>PE</option></select></label>
+        {{ field("spot","Index at decision",24012,"any",1) }}
+        {{ field("low","Ladder from",23800,"any",1) }}
+        {{ field("high","Ladder to",24300,"any",1) }}
+        {{ field("step","Listed gap",50,1,1) }}
+        {{ field("steps","Neighbours each side",1,1,0) }}
+        <label class="field">Unlisted strikes<input name="unlisted" placeholder="e.g. 24050, 24100"></label>
+        <label class="field">No prior volume<input name="unpriced" placeholder="e.g. 24000"></label>
+      </div>
+      <div class="lab-row"><button class="btn btn-primary btn-inline" type="submit">Compare</button></div>
+    </form>
+    <p class="hint" id="nd-note" role="status"></p>
+    <div class="lab-fields">
+      <div>
+        <h3>NiftyDesk</h3>
+        <div class="table-wrap"><table><thead><tr><th>Bucket</th><th>Strike</th><th>Eligible</th><th>Reason</th></tr></thead><tbody id="nd-rows"></tbody></table></div>
+      </div>
+      <div>
+        <h3>Algo_Trading ML lab</h3>
+        <div class="table-wrap"><table><thead><tr><th>Bucket</th><th>Strike</th></tr></thead><tbody id="ours-rows"></tbody></table></div>
+      </div>
+    </div>
+    <details class="small muted"><summary>How the rules differ</summary>
+      <p>NiftyDesk steps one grid unit at a time from ATM and skips a strike that is not listed. The ML lab counts neighbours along the listed ladder, so a hole shifts the neighbour one strike further out. NiftyDesk returns nothing when spot is more than half a grid step from the nearest listed strike. It also requires a positive-volume bar before the decision. The ICT options page ranks by delta, spread and cost instead. See docs/niftydesk.md.</p>
+    </details>
+  </section>
+
+  <section class="card lab-stack">
+    <h2>How many lots?</h2>
+    <form id="nd-size" class="lab-stack">
+      <div class="lab-fields">
+        <label class="field">Side<select name="kind"><option>CE</option><option>PE</option></select></label>
+        <label class="field">Trade day<input type="date" name="day" required></label>
+        <label class="field">Expiry<input type="date" name="expiry" required></label>
+        {{ field("reference","Premium before fill ₹",36.4,"any",0.05) }}
+        {{ field("lot","Lot size",65,1,1) }}
+        {{ field("tick","Tick ₹",0.05,"any",0.001) }}
+        {{ field("cash","Cash ₹",500000,"any",1) }}
+        {{ field("today","Realized today ₹",0,"any",-1000000000) }}
+        {{ field("per_trade","Planned loss per trade ₹",defaults.per_trade,"any",1) }}
+        {{ field("daily_loss","Daily loss limit ₹",defaults.daily_loss,"any",1) }}
+        {{ field("option_stop_pct","Premium stop %",defaults.option_stop_pct,"any",0.001) }}
+        {{ field("max_lots","Lot ceiling",defaults.max_lots,1,1) }}
+        {{ field("slippage_ticks","Slippage ticks / side",defaults.slippage_ticks,1,0) }}
+        {{ field("brokerage","Brokerage ₹ / order",defaults.brokerage,"any",0) }}
+        {{ field("strike_steps","Neighbours",defaults.strike_steps,1,0) }}
+        <label class="field">Expiry day<select name="include_expiry"><option value="true">Allowed</option><option value="false">Skipped</option></select></label>
+      </div>
+      <div class="lab-row"><button class="btn btn-primary btn-inline" type="submit">Size order</button></div>
+    </form>
+    <dl class="kv risk-status" id="nd-order"></dl>
+    <p class="hint">Whole lots only. Planned risk includes estimated fees on both legs at the stop fill. Gaps and thin books can exceed it. Charges use NiftyDesk's schedule, which is unverified against NSE.</p>
+  </section>
+  <div id="lab-error" class="alert alert-error" role="alert" hidden></div>
+</div>
+<script src="{{ url_for('static', filename='niftydesk.js') }}" defer></script>
+{% endblock %}

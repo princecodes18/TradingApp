@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}ICT options · Trading lab{% endblock %}
+{% block heading %}ICT options{% endblock %}
+{% block subheading %}Spot setup → option selection · NIFTY 50 and SENSEX · IST{% endblock %}
+{% block content %}
+<div id="ict-desk" class="lab-stack" data-csrf="{{ csrf_token() }}">
+  <section class="card lab-stack">
+    <div class="card-head"><a href="{{ url_for('lab.page') }}">← Trading lab</a><span class="badge badge-off">Paper only</span></div>
+    <div class="lab-fields">
+      <label class="field">Mode<select id="mode"><option value="history">Study saved setups</option><option value="forward">Today · Dhan</option></select></label>
+      <label class="field">Spot index<select id="symbol"><option value="NIFTY">NIFTY 50</option><option>SENSEX</option></select></label>
+      <label class="field">Entry model<select id="model"><option value="gap">FVG retest</option><option value="block">Order block inside FVG</option></select></label>
+      <label class="field">Structure & gap<select id="execution"><option value="1">1 minute</option><option value="5">5 minutes</option></select></label>
+      <label id="archive-field" class="field">Historical signal<select id="sample"></select></label>
+      <label id="bias-field" class="field" hidden>Higher-timeframe bias<select id="bias"><option value="both">Both directions</option><option value="CE">Bullish · CE only</option><option value="PE">Bearish · PE only</option></select></label>
+    </div>
+    <div id="actions" hidden>
+      <div class="lab-row">
+        <button id="scan" class="btn btn-inline btn-ghost">Scan once</button>
+        <button id="auto" class="btn btn-inline btn-primary">Start automatic paper trading</button>
+        <span id="watch" class="small muted" role="status"></span>
+      </div>
+      <p class="hint">Keep this tab active. Automatic mode checks every 15 seconds and buys one simulated lot on a fresh retest. Monitoring pauses if the tab closes, sleeps or loses data. Stops can fill worse than planned.</p>
+    </div>
+    <p id="message" class="hint" role="status"></p>
+    <div id="error" class="alert alert-error" role="alert" hidden></div>
+  </section>
+  <section id="decision" class="card lab-stack" hidden>
+    <div class="card-head"><h2 id="headline"></h2><span id="time" class="small muted"></span></div>
+    <dl id="prices" class="kv risk-status"></dl>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Side</th><th>Sweep</th><th>Shift close</th><th>Broken level</th><th>FVG</th><th>Confirmed</th><th>Retest close</th><th>State</th></tr></thead>
+      <tbody id="trace"></tbody>
+    </table></div>
+    <p class="hint" id="levels"></p>
+    <div id="strikes" hidden>
+      <h3 id="choice"></h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Strike</th><th>Type</th><th>Delta</th><th>Bid / ask or close</th><th>Spread %</th><th>OI</th><th>Volume</th><th>Lot</th><th>Risk ₹</th><th>Decision</th></tr></thead>
+        <tbody id="quotes"></tbody>
+      </table></div>
+      <p class="hint" id="ticket"></p>
+    </div>
+  </section>
+  <section class="card lab-stack">
+    <div class="card-head"><h2>Paper account</h2><button id="close" class="btn btn-inline btn-ghost" disabled>Close paper position</button></div>
+    <dl class="kv risk-status" id="ledger"></dl>
+    <p id="holding" class="hint"></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Day</th><th>Contract</th><th>Opened</th><th>Buy ₹</th><th>Sell ₹</th><th>Costs ₹</th><th>Net ₹</th><th>Exit</th></tr></thead>
+      <tbody id="trades"></tbody>
+    </table></div>
+  </section>
+  <details class="card small"><summary>How the setup becomes a strike</summary>
+    <p>Mark the previous spot high and low and the 09:15–09:30 range. Discard levels crossed before 09:30. A sweep above a high can lead to a put. A sweep below a low can lead to a call.</p>
+    <p>Wait for a close through a confirmed three-candle swing and a displacement gap. The first one-minute retest must preserve premium for puts or discount for calls and at least 2R to opposing liquidity. The stop is beyond the sweep. Entries end at 11:30.</p>
+    <p>Order block mode also requires the opening price of the consecutive candles into the sweep to lie inside the gap. Wait for a return to that opening price.</p>
+    <p>Compare ATM with one listed strike either side on the nearest expiry. Require absolute delta 0.35–0.75, two-sided depth, volume, open interest and spread up to 2%. Rank by distance from 0.55 delta plus fractional spread. A lower score wins. No strike is guaranteed to perform best.</p>
+    <p>One lot per account. Premium stop 20%, ₹5,000 planned trade risk, ₹10,000 daily loss limit. Exit at the observed bid less one point on invalidation, target, premium stop or 15:15 cutoff. Charges are estimated. The rules are experimental.</p>
+  </details>
+</div>
+<script defer src="{{ url_for('static', filename='ict-options.js') }}"></script>
+{% endblock %}

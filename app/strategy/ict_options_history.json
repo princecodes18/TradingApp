@@ -1,0 +1,8 @@
+{
+  "scope": "Static assumptions for provisional historical examples only. Verify against dated exchange contracts. Forward mode reads Dhan directly.",
+  "from": "2026-04-01",
+  "through": "2026-11-30",
+  "risk_free_proxy": 0.06,
+  "NIFTY": {"lot": 65, "step": 50, "tick": 0.05, "weekday": 1},
+  "SENSEX": {"lot": 20, "step": 100, "tick": 0.05, "weekday": 3}
+}
