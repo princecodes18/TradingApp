@@ -1,6 +1,6 @@
 # TheQuantT | Trade with Discipline
 
-A Python research dashboard for Indian equity markets that runs on an OPPO A57. The server lives on the phone. A browser displays market breadth, annotated charts, two rules-based scanners and a journal.
+A Python research dashboard for Indian equity markets that runs on an spared phone(OPPO A57 for now). The server lives on the phone. A browser displays market breadth, annotated charts, two rules-based scanners and a journal.
 
 **Start with a question.** A five-minute candle closed above a swing on SENSEX. Did the move also fit the higher-timeframe direction? Was the target still open? Could price have returned to the proposed entry? The scanner records those decisions so you can inspect them later without revealing the next candle.
 
@@ -8,7 +8,7 @@ A Python research dashboard for Indian equity markets that runs on an OPPO A57. 
 
 ![Three-minute SENSEX chart showing Episode 3 reference levels, one stopped case, a target hit, a pending setup and shaded imbalances](docs/images/sensex-chart.png)
 
-*The OPPO chart in a browser. The boxes describe hypothetical price paths. A chart annotation cannot establish that an order was filled.*
+*The chart in a browser. The boxes describe hypothetical price paths. A chart annotation cannot establish that an order was filled.*
 
 > **Account boundary**  
 > The offline demo uses artificial candles and disables broker routes. The full phone app blocks new order entry. Its separate, optional Dhan protection controls can close real positions, cancel remaining orders and activate a broker trading lock. Review [the operating notes](docs/PHONE.md#account-controls) before connecting any account.
